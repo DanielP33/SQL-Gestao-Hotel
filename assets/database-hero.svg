@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="360" viewBox="0 0 1200 360" role="img" aria-labelledby="title description">
+  <title id="title">Hotel Management Database</title>
+  <desc id="description">MySQL relational model with historical coursework and a separate hardened V2 lab. The illustrated V2 model links customers and rooms to bookings and a night ledger.</desc>
+  <defs>
+    <linearGradient id="frame" x1="0" x2="1" y1="0" y2="1">
+      <stop stop-color="#0d1117"/><stop offset="1" stop-color="#13283b"/>
+    </linearGradient>
+    <linearGradient id="accent"><stop stop-color="#8be4c2"/><stop offset="1" stop-color="#82b1ff"/></linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#7ab5cf" stroke-opacity=".10"/></pattern>
+    <clipPath id="crop"><rect x="1" y="1" width="1198" height="358" rx="22"/></clipPath>
+  </defs>
+  <g clip-path="url(#crop)">
+    <rect width="1200" height="360" fill="url(#frame)"/>
+    <rect x="630" width="570" height="360" fill="url(#grid)"/>
+    <path d="M24 28H1176" stroke="url(#accent)" stroke-width="2" stroke-opacity=".8"/>
+    <g transform="translate(49 55)" font-family="Inter,Segoe UI,Arial,sans-serif">
+      <ellipse cx="16" cy="6" rx="14" ry="5" stroke="#8be4c2" fill="none" stroke-width="1.5"/>
+      <path d="M2 6v19c0 3 6 5 14 5s14-2 14-5V6M2 15c0 3 6 5 14 5s14-2 14-5" stroke="#8be4c2" fill="none" stroke-width="1.5"/>
+      <text x="45" y="19" letter-spacing="2.1" font-size="14" font-weight="700" fill="#8be4c2" font-family="ui-monospace,Consolas,monospace">DANIELP33 / RELATIONAL MODELLING / 01</text>
+      <text x="-2" y="97" font-size="60" font-weight="750" letter-spacing="-2" fill="#f1f7fc">Hotel Management</text>
+      <text x="-2" y="159" font-size="60" font-weight="750" letter-spacing="-2" fill="url(#accent)">Database</text>
+      <text x="0" y="196" font-size="19" fill="#bdcbd9">Reservations, rooms, clients and services.</text>
+      <text x="0" y="222" font-size="19" fill="#bdcbd9">Historical coursework + a hardened V2 schema.</text>
+      <g transform="translate(0 249)" font-family="ui-monospace,Consolas,monospace" font-size="13" font-weight="650">
+        <rect x="0" width="105" height="31" rx="6" fill="#143049" stroke="#315c78"/><text x="52.5" y="20" text-anchor="middle" fill="#b0d8f6">MYSQL 8.x</text>
+        <rect x="115" width="147" height="31" rx="6" fill="#143049" stroke="#315c78"/><text x="188.5" y="20" text-anchor="middle" fill="#b0d8f6">RELATIONSHIPS</text>
+        <rect x="272" width="101" height="31" rx="6" fill="#153b34" stroke="#347b66"/><text x="322.5" y="20" text-anchor="middle" fill="#96f0c9">V2 LAB</text>
+      </g>
+    </g>
+    <g transform="translate(645 50)" font-family="Inter,Segoe UI,Arial,sans-serif">
+      <rect width="505" height="276" rx="16" fill="#0c1521" stroke="#315069" stroke-width="1.5"/>
+      <text x="23" y="28" font-size="13" font-family="ui-monospace,Consolas,monospace" fill="#9bb6cb" letter-spacing="1.4">V2 / RESERVATION MODEL</text>
+      <circle cx="472" cy="23" r="4" fill="#8be4c2"/><circle cx="486" cy="23" r="4" fill="#82b1ff"/>
+      <g stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M142 92V105H244V122M346 92V105H244M244 175V202" stroke="#77a6d9"/>
+      <circle cx="244" cy="105" r="4" fill="#82b1ff" stroke="#0c1521"/>
+      <path d="M239 117l5 5 5-5M239 197l5 5 5-5" stroke="#82b1ff"/>
+    </g>
+    <g transform="translate(52 49)">
+      <rect width="180" height="43" rx="8" fill="#182c3f" stroke="#4d7cb2"/>
+      <circle cx="23" cy="16" r="6" fill="none" stroke="#82b1ff" stroke-width="1.7"/>
+      <path d="M12 32c0-6 5-10 11-10s11 4 11 10" stroke="#82b1ff" stroke-width="1.7" fill="none"/>
+      <text x="44" y="27" fill="#d0e3ff" font-size="16" font-weight="650">Customers</text>
+    </g>
+    <g transform="translate(256 49)">
+      <rect width="180" height="43" rx="8" fill="#182c3f" stroke="#4d7cb2"/>
+      <path d="M13 30V13H34V30M19 30V19H28V30" stroke="#82b1ff" stroke-width="1.7" fill="none"/>
+      <text x="44" y="27" fill="#d0e3ff" font-size="16" font-weight="650">Rooms</text>
+    </g>
+    <g transform="translate(139 123)">
+      <rect width="210" height="52" rx="10" fill="#153732" stroke="#58e5b3" stroke-width="1.8"/>
+      <rect x="14" y="15" width="27" height="24" rx="4" stroke="#8be4c2" stroke-width="1.7" fill="none"/>
+      <path d="M14 22H41M21 12v6M34 12v6M21 28h13M21 33h9" stroke="#8be4c2" stroke-width="1.5" stroke-linecap="round"/>
+      <text x="51" y="23" font-size="16" font-weight="700" fill="#e1fff3">Bookings</text>
+      <text x="51" y="39" font-size="12" fill="#a5cebc">check-in / checkout</text>
+    </g>
+    <g transform="translate(139 203)">
+      <rect width="210" height="52" rx="10" fill="#132a35" stroke="#61b2c7" stroke-width="1.6"/>
+      <ellipse cx="28" cy="16" rx="13" ry="5" fill="#10212a" stroke="#89d4e4" stroke-width="1.5"/>
+      <path d="M15 16v19c0 3 6 5 13 5s13-2 13-5V16M15 25c0 3 6 5 13 5s13-2 13-5" fill="none" stroke="#89d4e4" stroke-width="1.5"/>
+      <text x="51" y="24" font-size="16" font-weight="700" fill="#d9f6fc">Night ledger</text>
+      <text x="51" y="39" font-size="12" fill="#a4c9d1">unique (room, night)</text>
+    </g>
+    </g>
+  </g>
+  <rect x="1" y="1" width="1198" height="358" rx="22" fill="none" stroke="#315069" stroke-width="2"/>
+</svg>
