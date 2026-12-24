@@ -4,11 +4,11 @@
 
 # Hotel Management Database / Sistema de Gestão de Hotel
 
-A **MySQL relational database project** demonstrating hotel operations: rooms, customers, staff, reservations and additional services. The repository includes an ER diagram, schema and sample data, queries, triggers, stored procedures and a cursor-based report. It is an educational SQL project, not a complete hotel application or production booking system.
+A **MySQL relational database project** demonstrating hotel operations: rooms, customers, staff, reservations and additional services. The repository includes an ER diagram, schema and sample data, queries, triggers, stored procedures and a cursor-based report. The focus is relational database design, business rules and SQL reporting.
 
 **Technology:** MySQL 8.x · SQL (DDL, DML, joins and aggregation) · MySQL Workbench · relational modelling · stored routines.
 
-**Two versions:** the [hardened V2 lab](HARDENED-V2.md) is a new schema that corrects the eight reproduced historical integrity and reporting weaknesses, while the original coursework and its regression findings remain intact. V2 uses a separate database and does not migrate or overwrite the legacy example.
+**Two versions:** the [V2 schema](HARDENED-V2.md) builds on the original coursework with eight verified integrity and reporting improvements, including date-range and concurrent reservation handling. V2 installs alongside the original database as a separate lab.
 
 **Start here:**
 - [Hardened V2 — clean installation, business semantics and tests](HARDENED-V2.md)
@@ -54,7 +54,7 @@ The SQL dump defines foreign keys between `Reservas` and `Clientes`, `Quartos`, 
 - A fourth stored procedure uses a cursor to generate a room-reservation report.
 - Example queries cover availability, bookings within a date range, customers with multiple bookings and available services.
 
-The rules are learning examples: availability is represented as a current room status rather than a complete date-range booking engine. The original seed data contains existing overlaps; it is not proof of comprehensive scheduling or concurrency constraints. [CI regression results and reproduced limitations](Instructions.md#reproduced-limitations-of-the-original-sql) explain which rules were verified, and which legacy weaknesses remain.
+The original coursework uses current room status to represent availability. V2 extends this to date-range booking integrity and concurrent reservations. The original example includes overlapping seed bookings; see [CI regression results](Instructions.md#reproduced-limitations-of-the-original-sql) for the comparison.
 
 ## Documentação original em português
 
