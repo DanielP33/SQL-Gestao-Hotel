@@ -1,0 +1,104 @@
+name: Hotel database import smoke test
+
+on:
+  push:
+    branches:
+      - main
+      - dot/portfolio-refresh
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hotel-mysql-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Import into an isolated MySQL 8.4 container and verify
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          export MYSQL_ROOT_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$MYSQL_ROOT_PASSWORD"
+          container="hotel-smoke-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          import_file="$(mktemp)"
+          cleanup() {
+            docker rm -fv "$container" >/dev/null 2>&1 || true
+            rm -f -- "$import_file"
+          }
+          trap cleanup EXIT
+
+          # The same temporary definer cleanup described in Instructions.md.
+          python3 - "$import_file" <<'PY'
+          from pathlib import Path
+          import sys
+
+          source = Path("SQL-Ficheiros/SQL-Ficheiro.sql").read_text(encoding="utf-8")
+          source = source.replace("/*!50017 DEFINER=`root`@`%`*/ ", "")
+          source = source.replace("DEFINER=`root`@`%` ", "")
+          assert "DEFINER=`root`@`%`" not in source
+          Path(sys.argv[1]).write_text(source, encoding="utf-8")
+          PY
+
+          # No published ports, external access, real data or host storage.
+          docker run -d --name "$container" --network none \
+            -e MYSQL_ROOT_PASSWORD mysql:8.4
+
+          mysql_query() {
+            docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
+              mysql --user=root --connect-timeout=3 --default-character-set=utf8mb4 \
+              --batch --skip-column-names -e "$1"
+          }
+
+          ready=0
+          for ((seconds=0; seconds<120; seconds+=2)); do
+            if [[ "$(mysql_query 'SELECT 1' 2>/dev/null || true)" == 1 ]]; then
+              ready=1
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != 1 ]]; then
+            echo "MySQL did not become ready"
+            docker logs --tail=50 "$container"
+            exit 1
+          fi
+
+          version="$(mysql_query 'SELECT VERSION()')"
+          [[ "$version" == 8.4.* ]]
+          docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
+            mysql --user=root --default-character-set=utf8mb4 < "$import_file"
+
+          check() {
+            local label="$1" actual="$2" expected="$3"
+            if [[ "$actual" != "$expected" ]]; then
+              printf 'FAIL: %s: expected %s, got %s\n' "$label" "$expected" "$actual"
+              exit 1
+            fi
+            printf 'PASS: %s (%s)\n' "$label" "$expected"
+          }
+
+          check 'tables' "$(mysql_query "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA='HotelManagement' AND TABLE_TYPE='BASE TABLE'")" 6
+          check 'triggers' "$(mysql_query "SELECT COUNT(*) FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA='HotelManagement'")" 4
+          check 'procedures' "$(mysql_query "SELECT COUNT(*) FROM information_schema.ROUTINES WHERE ROUTINE_SCHEMA='HotelManagement' AND ROUTINE_TYPE='PROCEDURE'")" 4
+
+          for pair in Clientes:5 Funcionarios:5 Quartos:6 Reservas:6 Servicos:6 PedidosServico:6; do
+            table="${pair%:*}"
+            expected="${pair#*:}"
+            check "$table rows" "$(mysql_query "SELECT COUNT(*) FROM HotelManagement.$table")" "$expected"
+          done
+
+          check 'available room' "$(mysql_query "SELECT Numero FROM HotelManagement.Quartos WHERE Estado='Disponível'")" 106
+          check 'booking period total' "$(mysql_query "USE HotelManagement; CALL TotalReservasPeriodo('2024-07-01', '2024-08-31')")" 3400.00
+          echo "PASS: MySQL $version import and read-only smoke queries."
