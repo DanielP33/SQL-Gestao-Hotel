@@ -206,7 +206,7 @@ BEGIN
   END IF;
   UPDATE Clientes SET Nome=p_Nome, Email=p_Email, Telefone=p_Telefone WHERE ID=p_ID;
   -- A no-op update on an existing customer is valid.
-END$
+END$$
 
 -- Sum the full stored amounts of each booking intersecting the half-open
 -- reporting period. This is not a prorated revenue/occupancy calculation.
