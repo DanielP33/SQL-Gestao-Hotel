@@ -19,7 +19,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -102,3 +102,4 @@ jobs:
           check 'available room' "$(mysql_query "SELECT Numero FROM HotelManagement.Quartos WHERE Estado='Disponível'")" 106
           check 'booking period total' "$(mysql_query "USE HotelManagement; CALL TotalReservasPeriodo('2024-07-01', '2024-08-31')")" 3400.00
           echo "PASS: MySQL $version import and read-only smoke queries."
+          bash tests/mysql-regression.sh "$container"
