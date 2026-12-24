@@ -94,12 +94,18 @@ expect_error 'duplicate room UPDATE rejected' 1062 "UPDATE Quartos SET Numero=10
 expect_error 'duplicate service INSERT rejected' 1062 "INSERT INTO Servicos (Nome,Preco) VALUES ('Demo Breakfast',1)"
 expect_error 'duplicate service UPDATE rejected case-insensitively' 1062 "UPDATE Servicos SET Nome='demo breakfast' WHERE ID=2"
 expect_error 'maintenance room booking rejected' 1644 "CALL RegistarReserva(1,3,1,'2040-01-02','2040-01-03',10.00)"
+expect_error 'negative room price rejected' 3819 "INSERT INTO Quartos (Numero,Tipo,Preco) VALUES (9101,'Demo',-1)"
+expect_error 'negative service price rejected' 3819 "INSERT INTO Servicos (Nome,Preco) VALUES ('Invalid negative',-1)"
+expect_error 'negative staff salary rejected' 3819 "INSERT INTO Funcionarios (Nome,Posicao,Salario) VALUES ('Invalid salary','Demo',-1)"
+expect_error 'internal helper rejects an unbounded interval before allocating' 1644 "CALL _RegistarNoites(9999,1,'1900-01-01','2200-01-01')"
 check 'invalid writes left no reservations or nights' "$(query "SELECT CONCAT((SELECT COUNT(*) FROM Reservas),':',(SELECT COUNT(*) FROM ReservaNoites))")" 0:0
 
 # Successful writes, transactional rollback, and derived occupancy.
 check 'transaction creates a valid booking and nights then rolls both back' "$(query "START TRANSACTION; CALL RegistarReserva(1,1,1,'2040-01-02','2040-01-04',200); SELECT CONCAT((SELECT COUNT(*) FROM Reservas),':',(SELECT COUNT(*) FROM ReservaNoites)); ROLLBACK; SELECT CONCAT((SELECT COUNT(*) FROM Reservas),':',(SELECT COUNT(*) FROM ReservaNoites));")" $'1:2\n0:0'
+check 'exact 365-night boundary succeeds and rollback releases every night' "$(query "START TRANSACTION; CALL RegistarReserva(1,1,1,'2040-01-01','2040-12-31',100); SELECT COUNT(*) FROM ReservaNoites; ROLLBACK; SELECT COUNT(*) FROM ReservaNoites;")" $'365\n0'
 check 'today occupancy derives from booking; deleting releases it; rollback safe' "$(query "START TRANSACTION; CALL RegistarReserva(1,6,1,CURRENT_DATE(),DATE_ADD(CURRENT_DATE(),INTERVAL 1 DAY),150); SELECT Estado FROM EstadoQuartoHoje WHERE ID=6; DELETE FROM Reservas WHERE QuartoID=6; SELECT Estado FROM EstadoQuartoHoje WHERE ID=6; ROLLBACK; SELECT Estado FROM EstadoQuartoHoje WHERE ID=6;")" $'Ocupado\nDisponível\nDisponível'
 query "CALL RegistarReserva(1,1,1,'2040-01-02','2040-01-04',200)"
+expect_error 'internal helper cannot allocate nights inconsistent with an existing booking' 1644 "SET @booking=(SELECT ID FROM Reservas WHERE QuartoID=1); CALL _RegistarNoites(@booking,2,'2040-01-02','2040-01-04')"
 expect_error 'overlapping direct INSERT rejected even after a free first night' 1644 "INSERT INTO Reservas (ClienteID,QuartoID,FuncionarioID,DataCheckIn,DataCheckOut,TotalReserva) VALUES (1,1,1,'2040-01-01','2040-01-03',80)"
 check 'failed overlap left neither extra reservation nor partial ledger' "$(query "SELECT CONCAT((SELECT COUNT(*) FROM Reservas WHERE QuartoID=1),':',(SELECT COUNT(*) FROM ReservaNoites WHERE QuartoID=1),':',(SELECT COUNT(*) FROM ReservaNoites WHERE QuartoID=1 AND Noite='2040-01-01'))")" 1:2:0
 query "CALL RegistarReserva(2,1,1,'2040-01-04','2040-01-06',300)"
@@ -135,6 +141,7 @@ echo 'PASS: no-op update on existing customer succeeds'
 check 'valid customer update preserves apostrophe and rollback restores value' "$(query "START TRANSACTION; CALL AtualizarCliente(1,'Demo O''Reilly','updated@example.com','123'); SELECT Nome FROM Clientes WHERE ID=1; ROLLBACK; SELECT Nome FROM Clientes WHERE ID=1;")" $'Demo O\'Reilly\nDemo Customer'
 expect_error 'NULL service order reference rejected' 1048 "INSERT INTO PedidosServico (ReservaID,ServicoID,FuncionarioID,Quantidade,Preco) VALUES (NULL,1,1,1,10)"
 expect_error 'zero service order quantity rejected' 3819 "SET @booking=(SELECT ID FROM Reservas WHERE QuartoID=1); INSERT INTO PedidosServico (ReservaID,ServicoID,FuncionarioID,Quantidade,Preco) VALUES (@booking,1,1,0,10)"
+expect_error 'negative service order price rejected' 3819 "SET @booking=(SELECT ID FROM Reservas WHERE QuartoID=1); INSERT INTO PedidosServico (ReservaID,ServicoID,FuncionarioID,Quantidade,Preco) VALUES (@booking,1,1,1,-1)"
 query "SET @booking=(SELECT ID FROM Reservas WHERE QuartoID=1); INSERT INTO PedidosServico (ReservaID,ServicoID,FuncionarioID,Quantidade,Preco) VALUES (@booking,1,1,1,10)"
 expect_error 'booking deletion preserves referenced service orders' 1451 "DELETE FROM Reservas WHERE QuartoID=1"
 check 'rejected deletion preserves occupancy ledger' "$(query 'SELECT COUNT(*) FROM ReservaNoites WHERE QuartoID=1')" 2
@@ -187,6 +194,11 @@ run_race 'overlap with committed first booking' \
   "CALL RegistarReserva(2,4,1,'2040-02-02','2040-02-04',200)" 1644
 check 'concurrent commit leaves one booking and two nights' "$(query "SELECT CONCAT((SELECT COUNT(*) FROM Reservas WHERE QuartoID=4),':',(SELECT COUNT(*) FROM ReservaNoites WHERE QuartoID=4))")" 1:2
 
+run_race 'overlap with concurrently rescheduled first booking' \
+  "START TRANSACTION; UPDATE Reservas SET DataCheckIn='2040-02-05',DataCheckOut='2040-02-07' WHERE QuartoID=4; SELECT 'LOCK_HELD'; SELECT SLEEP(5); COMMIT;" \
+  "CALL RegistarReserva(2,4,1,'2040-02-06','2040-02-08',200)" 1644
+check 'concurrent reschedule releases old nights and reserves new nights only' "$(query "SELECT CONCAT((SELECT COUNT(*) FROM ReservaNoites WHERE QuartoID=4 AND Noite<'2040-02-05'),':',(SELECT COUNT(*) FROM ReservaNoites WHERE QuartoID=4 AND Noite>='2040-02-05'))")" 0:2
+
 run_race 'overlap with rolled-back first booking' \
   "START TRANSACTION; CALL RegistarReserva(1,5,1,'2040-02-01','2040-02-03',100); SELECT 'LOCK_HELD'; SELECT SLEEP(5); ROLLBACK;" \
   "CALL RegistarReserva(2,5,1,'2040-02-02','2040-02-04',220)" success
@@ -202,8 +214,75 @@ run_race 'booking waits behind committed maintenance' \
   "CALL RegistarReserva(1,6,1,'2040-03-01','2040-03-02',100)" 1644
 check 'maintenance room has no competing booking' "$(query "SELECT CONCAT((SELECT EstadoOperacional FROM Quartos WHERE ID=6),':',(SELECT COUNT(*) FROM Reservas WHERE QuartoID=6))")" 'Manutenção:0'
 
+# Confirm missing customer existence checks are current reads, even when a
+# transaction's repeatable-read snapshot pre-dates an insert or delete.
+snapshot_race() {
+  local name="$1" first_sql="$2" second_sql="$3" expected="$4"
+  local output="$logs/$name.txt" pid marker=0
+  query "$first_sql" >"$output" 2>&1 & pid=$!
+  for ((i=0;i<60;i++)); do
+    if grep -qx 'SNAPSHOT_READY' "$output"; then marker=1; break; fi
+    if ! kill -0 "$pid" 2>/dev/null; then break; fi
+    sleep 0.1
+  done
+  if [[ "$marker" != 1 ]]; then
+    wait "$pid" || true
+    echo "FAIL: $name did not establish its snapshot"; exit 1
+  fi
+  query "$second_sql"
+  if ! kill -0 "$pid" 2>/dev/null; then
+    wait "$pid" || true
+    echo "FAIL: $name did not retain the old snapshot while the other write committed"; exit 1
+  fi
+  if wait "$pid"; then
+    [[ "$expected" == success ]] || { echo "FAIL: $name unexpectedly succeeded"; exit 1; }
+  else
+    [[ "$expected" != success ]] && grep -F "ERROR $expected (" "$output" >/dev/null || {
+      echo "FAIL: $name unexpectedly failed"; cat "$output"; exit 1;
+    }
+  fi
+  echo "PASS: $name ($expected)"
+}
+snapshot_race 'customer inserted after stale repeatable-read snapshot is found' \
+  "SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ; START TRANSACTION; SELECT COUNT(*) FROM Clientes WHERE ID=7777; SELECT 'SNAPSHOT_READY'; SELECT SLEEP(5); CALL AtualizarCliente(7777,'CI updated','updated@example.com','123'); COMMIT;" \
+  "INSERT INTO Clientes(ID,Nome,Email,Telefone) VALUES(7777,'CI inserted','new@example.com','123')" success
+check 'current read updated newly committed customer' "$(query "SELECT Nome FROM Clientes WHERE ID=7777")" 'CI updated'
+snapshot_race 'customer deleted after stale snapshot signals missing ID' \
+  "SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ; START TRANSACTION; SELECT COUNT(*) FROM Clientes WHERE ID=7777; SELECT 'SNAPSHOT_READY'; SELECT SLEEP(5); CALL AtualizarCliente(7777,'CI should fail','missing@example.com','123'); COMMIT;" \
+  "DELETE FROM Clientes WHERE ID=7777" 1644
+check 'deleted synthetic customer remains absent' "$(query 'SELECT COUNT(*) FROM Clientes WHERE ID=7777')" 0
+
+# Check an intentionally least-privilege app account in the disposable DB.
+# Even an accidentally granted EXECUTE on the internal SECURITY INVOKER
+# helper cannot write ledger entries without the underlying table privilege.
+app_password="$(openssl rand -hex 24)"
+echo "::add-mask::$app_password"
+mysql_exec -e "CREATE USER 'hotel_v2_ci'@'localhost' IDENTIFIED BY '$app_password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON HotelManagementV2.Reservas TO 'hotel_v2_ci'@'localhost';
+GRANT EXECUTE ON PROCEDURE HotelManagementV2.RegistarReserva TO 'hotel_v2_ci'@'localhost';
+GRANT EXECUTE ON PROCEDURE HotelManagementV2._RegistarNoites TO 'hotel_v2_ci'@'localhost';"
+app_query() {
+  docker exec -i -e MYSQL_PWD="$app_password" "$container" \
+    mysql --protocol=tcp --host=127.0.0.1 --user=hotel_v2_ci --connect-timeout=3 \
+    --default-character-set=utf8mb4 --batch --skip-column-names \
+    --database=HotelManagementV2 -e "$1"
+}
+check 'limited app user can use public booking procedure with ledger triggers' "$(app_query "START TRANSACTION; CALL RegistarReserva(1,1,1,'2040-05-01','2040-05-02',100); SELECT COUNT(*) FROM Reservas WHERE QuartoID=1 AND DataCheckIn='2040-05-01'; ROLLBACK;")" 1
+check 'limited direct DML booking update and delete works via trigger privileges' "$(app_query "START TRANSACTION; INSERT INTO Reservas(ClienteID,QuartoID,FuncionarioID,DataCheckIn,DataCheckOut,TotalReserva) VALUES(1,1,1,'2040-05-01','2040-05-02',100); UPDATE Reservas SET DataCheckOut='2040-05-03' WHERE QuartoID=1 AND DataCheckIn='2040-05-01'; SELECT DATEDIFF(DataCheckOut,DataCheckIn) FROM Reservas WHERE QuartoID=1 AND DataCheckIn='2040-05-01'; DELETE FROM Reservas WHERE QuartoID=1 AND DataCheckIn='2040-05-01'; ROLLBACK;")" 2
+if app_error="$(app_query "DELETE FROM ReservaNoites WHERE QuartoID=1" 2>&1)"; then
+  echo 'FAIL: limited account wrote internal ledger'; exit 1
+fi
+[[ "$app_error" == *'ERROR 1142 ('* ]]
+echo 'PASS: limited app account cannot delete internal ledger entries'
+if app_error="$(app_query "SET @booking=(SELECT ID FROM Reservas WHERE QuartoID=1 AND DataCheckIn='2040-01-02'); CALL _RegistarNoites(@booking,1,'2040-01-02','2040-01-04')" 2>&1)"; then
+  echo 'FAIL: invoker helper allowed direct ledger write'; exit 1
+fi
+[[ "$app_error" == *'ERROR 1142 ('* ]]
+echo 'PASS: invoker helper cannot write ledger under deliberately insufficient app privileges'
+mysql_exec -e "DROP USER 'hotel_v2_ci'@'localhost'"
+
 # Check the authoritative ledger agrees with every remaining booking.
 check 'each booking has exactly one entry per requested night' "$(query "SELECT COUNT(*) FROM Reservas R WHERE DATEDIFF(R.DataCheckOut,R.DataCheckIn) <> (SELECT COUNT(*) FROM ReservaNoites N WHERE N.ReservaID=R.ID)")" 0
 check 'no ledger entry falls outside its own room or interval' "$(query "SELECT COUNT(*) FROM ReservaNoites N JOIN Reservas R ON R.ID=N.ReservaID WHERE N.QuartoID<>R.QuartoID OR N.Noite<R.DataCheckIn OR N.Noite>=R.DataCheckOut")" 0
 check 'no duplicate occupancy pairs' "$(query "SELECT COUNT(*) FROM (SELECT QuartoID,Noite FROM ReservaNoites GROUP BY QuartoID,Noite HAVING COUNT(*)>1) conflicts")" 0
-echo 'PASS: V2 constraints, reporting, rollback, atomic overlap, deletion, derived occupancy and four concurrent race scenarios.'
+echo 'PASS: V2 constraints, reporting, rollback, atomic overlap, deletion, derived occupancy and concurrent booking/maintenance and stale-read scenarios.'

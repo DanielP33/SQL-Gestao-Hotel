@@ -12,7 +12,23 @@ A **MySQL relational database project** demonstrating hotel operations: rooms, c
 - [Complete SQL dump](SQL-Ficheiros/SQL-Ficheiro.sql) — original MySQL dump, with schema, example records, triggers and routines
 - [Portuguese project documentation](#documentação-original-em-português)
 
-## Database model
+## Hardened V2 relationship model
+
+```mermaid
+erDiagram
+    Clientes ||--o{ Reservas : books
+    Quartos ||--o{ Reservas : houses
+    Funcionarios ||--o{ Reservas : handles
+    Reservas ||--o{ PedidosServico : includes
+    Servicos ||--o{ PedidosServico : defines
+    Funcionarios ||--o{ PedidosServico : handles
+    Reservas ||--|{ ReservaNoites : occupies
+    Quartos ||--o{ ReservaNoites : allocates
+```
+
+V2 adds an internal occupancy ledger, **ReservaNoites**. Its unique (room, night) key prevents overlapping writes, while **EstadoQuartoHoje** derives today’s displayed availability. See [V2 installation and semantics](HARDENED-V2.md) for the tested clean implementation.
+
+## Historical database model
 
 ![Entity-relationship diagram for HotelManagement. Reservations reference customers, rooms and employees; service orders reference reservations, services and employees. Each table uses a primary ID and related records use foreign keys.](https://github.com/user-attachments/assets/18dbfb9b-77ac-4f42-ab0b-04a57d2bfa24)
 

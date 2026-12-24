@@ -91,10 +91,24 @@ CREATE PROCEDURE _RegistarNoites(
   IN p_ReservaID INT, IN p_QuartoID INT, IN p_Inicio DATE, IN p_Fim DATE
 )
 MODIFIES SQL DATA
+SQL SECURITY INVOKER
 BEGIN
   DECLARE v_noite DATE;
   DECLARE EXIT HANDLER FOR 1062
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Room already booked for at least one requested night.';
+
+  -- Defend the helper itself as well as the public booking table.
+  IF p_Inicio IS NULL OR p_Fim IS NULL OR p_Inicio >= p_Fim
+     OR DATEDIFF(p_Fim,p_Inicio) > 365 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Invalid or over-limit ledger interval.';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM Reservas
+    WHERE ID=p_ReservaID AND QuartoID=p_QuartoID
+      AND DataCheckIn=p_Inicio AND DataCheckOut=p_Fim
+  ) THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Ledger allocation must match an existing booking.';
+  END IF;
 
   SET v_noite = p_Inicio;
   WHILE v_noite < p_Fim DO
@@ -183,12 +197,16 @@ CREATE PROCEDURE AtualizarCliente(
 )
 MODIFIES SQL DATA
 BEGIN
-  UPDATE Clientes SET Nome=p_Nome, Email=p_Email, Telefone=p_Telefone WHERE ID=p_ID;
-  IF ROW_COUNT() = 0 AND NOT EXISTS (SELECT 1 FROM Clientes WHERE ID=p_ID) THEN
+  DECLARE v_cliente INT DEFAULT NULL;
+  DECLARE CONTINUE HANDLER FOR NOT FOUND SET v_cliente = NULL;
+  -- A locking current read sees the actual row, not a stale snapshot.
+  SELECT ID INTO v_cliente FROM Clientes WHERE ID=p_ID FOR UPDATE;
+  IF v_cliente IS NULL THEN
     SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Customer ID does not exist.';
   END IF;
+  UPDATE Clientes SET Nome=p_Nome, Email=p_Email, Telefone=p_Telefone WHERE ID=p_ID;
   -- A no-op update on an existing customer is valid.
-END$$
+END$
 
 -- Sum the full stored amounts of each booking intersecting the half-open
 -- reporting period. This is not a prorated revenue/occupancy calculation.
