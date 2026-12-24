@@ -75,9 +75,25 @@ The dump defines six tables, four triggers and four stored procedures. The isola
 | Servicos | 6 |
 | PedidosServico | 6 |
 
-The [GitHub Actions smoke workflow](.github/workflows/smoke.yml) imports a temporary definer-normalised copy into a disposable MySQL 8.4 container. It checks the table, trigger and procedure counts, all six seed row counts, available room 106 and the read-only booking-period total of 3400.00. The smoke test does not cover every trigger or write operation, or certify every lab account or configuration. The original trigger/procedure scripts below include operations that change database state; run them only on a fresh disposable copy and review the statements before execution.
+The [GitHub Actions smoke workflow](.github/workflows/smoke.yml) imports a temporary definer-normalised copy into a disposable MySQL 8.4 container. It checks the table, trigger and procedure counts, all six seed row counts, available room 106 and the read-only booking-period total of 3400.00. The [regression script](tests/mysql-regression.sh) also executes all four original triggers and stored procedures, checks normal and invalid inserts, foreign-key rejections, customer updates, cursor output, and transaction rollback. Its synthetic writes run only against a fresh CI container and are rolled back; original seed counts and available-room status are checked again at the end. It does not certify every possible application input, concurrent transaction pattern, lab account, or production configuration. The original trigger/procedure scripts below include operations that change database state; run them only on a fresh disposable copy and review the statements before execution.
 
 After experimenting, remove only the disposable database/server you created, and retain no customer records or secrets. Do not delete anything on a shared server.
+
+### Reproduced limitations of the original SQL
+
+Actual MySQL 8.4 regression testing confirmed the following existing behaviors. The SQL dump is preserved as the original learning project, not silently rewritten to behave like a production booking engine.
+
+| Finding | What to consider in a future implementation |
+|---|---|
+| A booking can have reversed dates and a negative total. | Validate date order and price, then add appropriate constraints. |
+| A reservation accepts NULL customer, room and employee references. | Decide which relationships are mandatory before adding NOT NULL constraints. |
+| Duplicate room numbers and duplicate service names are rejected on INSERT but can be introduced with UPDATE. | Consider unique constraints and case/collation rules rather than insert-only triggers. |
+| Deleting a reservation leaves the room marked occupied. | Define room-state transitions and derive availability from booking data. |
+| Resetting a room to available manually allows an overlapping booking. | Use date-range overlap prevention and transactional locking. |
+| Updating a missing customer ID through the procedure returns without changing a row. | Decide whether missing records should signal a clear error. |
+| The total procedure uses check-in dates, excluding stays that overlap the requested range but started earlier. | Clarify the intended accounting period semantics before changing it. |
+
+Normal duplicate INSERT errors are MySQL 1644 (user-defined trigger/procedure signal); invalid foreign keys produce 1452, referenced DELETE produces 1451, and a NULL service name produces 1048. The regressions verify these expected errors. The eight limitation assertions are explicitly labelled as observations, not passing business requirements. A concurrent stress test and full scheduling/accounting policy validation remain out of scope.
 
 ## Português — sequência original
 

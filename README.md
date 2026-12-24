@@ -31,7 +31,7 @@ The SQL dump defines foreign keys between `Reservas` and `Clientes`, `Quartos`, 
 - A fourth stored procedure uses a cursor to generate a room-reservation report.
 - Example queries cover availability, bookings within a date range, customers with multiple bookings and available services.
 
-The rules are learning examples: availability is represented as a current room status rather than a complete date-range booking engine. The original seed data contains existing overlaps; it is not proof of comprehensive scheduling or concurrency constraints.
+The rules are learning examples: availability is represented as a current room status rather than a complete date-range booking engine. The original seed data contains existing overlaps; it is not proof of comprehensive scheduling or concurrency constraints. [CI regression results and reproduced limitations](Instructions.md#reproduced-limitations-of-the-original-sql) explain which rules were verified, and which legacy weaknesses remain.
 
 ## Documentação original em português
 
