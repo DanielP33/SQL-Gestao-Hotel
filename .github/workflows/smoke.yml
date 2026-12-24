@@ -57,7 +57,7 @@ jobs:
 
           mysql_query() {
             docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
-              mysql --user=root --connect-timeout=3 --default-character-set=utf8mb4 \
+              mysql --protocol=tcp --host=127.0.0.1 --user=root --connect-timeout=3 --default-character-set=utf8mb4 \
               --batch --skip-column-names -e "$1"
           }
 
@@ -78,7 +78,7 @@ jobs:
           version="$(mysql_query 'SELECT VERSION()')"
           [[ "$version" == 8.4.* ]]
           docker exec -i -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" "$container" \
-            mysql --user=root --default-character-set=utf8mb4 < "$import_file"
+            mysql --protocol=tcp --host=127.0.0.1 --user=root --default-character-set=utf8mb4 < "$import_file"
 
           check() {
             local label="$1" actual="$2" expected="$3"

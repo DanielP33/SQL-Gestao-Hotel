@@ -64,7 +64,7 @@ WHERE Estado = 'Disponível';
 CALL TotalReservasPeriodo('2024-07-01', '2024-08-31');
 ```
 
-The dump defines six tables, four triggers and four stored procedures. From inspection of its INSERT statements (not a live execution), the seed row counts should be:
+The dump defines six tables, four triggers and four stored procedures. The isolated CI import verified these expected seed row counts:
 
 | Table | Rows |
 |---|---:|
@@ -75,7 +75,7 @@ The dump defines six tables, four triggers and four stored procedures. From insp
 | Servicos | 6 |
 | PedidosServico | 6 |
 
-The final query examples use existing columns and the original procedure signature. Their runtime behavior has not been independently executed here. The original trigger/procedure scripts below include operations that change database state; run them only on a fresh disposable copy and review the statements before execution.
+The [GitHub Actions smoke workflow](.github/workflows/smoke.yml) imports a temporary definer-normalised copy into a disposable MySQL 8.4 container. It checks the table, trigger and procedure counts, all six seed row counts, available room 106 and the read-only booking-period total of 3400.00. The smoke test does not cover every trigger or write operation, or certify every lab account or configuration. The original trigger/procedure scripts below include operations that change database state; run them only on a fresh disposable copy and review the statements before execution.
 
 After experimenting, remove only the disposable database/server you created, and retain no customer records or secrets. Do not delete anything on a shared server.
 
