@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/database-hero.svg" width="100%" alt="Hotel Management Database — MySQL relational modelling, separate hardened V2 schema and historical coursework; a reservation model connects customers, rooms, bookings and the night ledger.">
+</p>
+
 # Hotel Management Database / Sistema de Gestão de Hotel
 
 A **MySQL relational database project** demonstrating hotel operations: rooms, customers, staff, reservations and additional services. The repository includes an ER diagram, schema and sample data, queries, triggers, stored procedures and a cursor-based report. It is an educational SQL project, not a complete hotel application or production booking system.
