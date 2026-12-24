@@ -257,10 +257,10 @@ check 'deleted synthetic customer remains absent' "$(query 'SELECT COUNT(*) FROM
 # helper cannot write ledger entries without the underlying table privilege.
 app_password="$(openssl rand -hex 24)"
 echo "::add-mask::$app_password"
-mysql_exec -e "CREATE USER 'hotel_v2_ci'@'localhost' IDENTIFIED BY '$app_password';
-GRANT SELECT, INSERT, UPDATE, DELETE ON HotelManagementV2.Reservas TO 'hotel_v2_ci'@'localhost';
-GRANT EXECUTE ON PROCEDURE HotelManagementV2.RegistarReserva TO 'hotel_v2_ci'@'localhost';
-GRANT EXECUTE ON PROCEDURE HotelManagementV2._RegistarNoites TO 'hotel_v2_ci'@'localhost';"
+mysql_exec -e "CREATE USER 'hotel_v2_ci'@'127.0.0.1' IDENTIFIED BY '$app_password';
+GRANT SELECT, INSERT, UPDATE, DELETE ON HotelManagementV2.Reservas TO 'hotel_v2_ci'@'127.0.0.1';
+GRANT EXECUTE ON PROCEDURE HotelManagementV2.RegistarReserva TO 'hotel_v2_ci'@'127.0.0.1';
+GRANT EXECUTE ON PROCEDURE HotelManagementV2._RegistarNoites TO 'hotel_v2_ci'@'127.0.0.1';"
 app_query() {
   docker exec -i -e MYSQL_PWD="$app_password" "$container" \
     mysql --protocol=tcp --host=127.0.0.1 --user=hotel_v2_ci --connect-timeout=3 \
@@ -279,7 +279,7 @@ if app_error="$(app_query "SET @booking=(SELECT ID FROM Reservas WHERE QuartoID=
 fi
 [[ "$app_error" == *'ERROR 1142 ('* ]]
 echo 'PASS: invoker helper cannot write ledger under deliberately insufficient app privileges'
-mysql_exec -e "DROP USER 'hotel_v2_ci'@'localhost'"
+mysql_exec -e "DROP USER 'hotel_v2_ci'@'127.0.0.1'"
 
 # Check the authoritative ledger agrees with every remaining booking.
 check 'each booking has exactly one entry per requested night' "$(query "SELECT COUNT(*) FROM Reservas R WHERE DATEDIFF(R.DataCheckOut,R.DataCheckIn) <> (SELECT COUNT(*) FROM ReservaNoites N WHERE N.ReservaID=R.ID)")" 0
