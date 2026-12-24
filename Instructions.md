@@ -1,5 +1,7 @@
 # Instructions / Instruções
 
+> These instructions are for the unmodified historical database. For the separate hardened schema, see [Hotel Management V2](HARDENED-V2.md).
+
 ## English — import and check
 
 ### Prerequisites and scope

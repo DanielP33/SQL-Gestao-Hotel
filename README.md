@@ -4,7 +4,10 @@ A **MySQL relational database project** demonstrating hotel operations: rooms, c
 
 **Technology:** MySQL 8.x · SQL (DDL, DML, joins and aggregation) · MySQL Workbench · relational modelling · stored routines.
 
+**Two versions:** the [hardened V2 lab](HARDENED-V2.md) is a new schema that corrects the eight reproduced historical integrity and reporting weaknesses, while the original coursework and its regression findings remain intact. V2 uses a separate database and does not migrate or overwrite the legacy example.
+
 **Start here:**
+- [Hardened V2 — clean installation, business semantics and tests](HARDENED-V2.md)
 - [Import and verify the database](Instructions.md#english--import-and-check)
 - [Complete SQL dump](SQL-Ficheiros/SQL-Ficheiro.sql) — original MySQL dump, with schema, example records, triggers and routines
 - [Portuguese project documentation](#documentação-original-em-português)
