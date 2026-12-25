@@ -8,10 +8,10 @@ A **MySQL relational database project** demonstrating hotel operations: rooms, c
 
 **Technology:** MySQL 8.x · SQL (DDL, DML, joins and aggregation) · MySQL Workbench · relational modelling · stored routines.
 
-**Two versions:** the [V2 schema](HARDENED-V2.md) builds on the original coursework with eight verified integrity and reporting improvements, including date-range and concurrent reservation handling. V2 installs alongside the original database as a separate lab.
+**Two versions:** the [V2 schema](HARDENED-V2.md) builds on the original coursework with eight integrity and reporting improvements, including date-range and concurrent reservation handling. V2 installs alongside the original database as a separate lab.
 
 **Start here:**
-- [Hardened V2 — clean installation, business semantics and tests](HARDENED-V2.md)
+- [Hardened V2 — clean installation and business rules](HARDENED-V2.md)
 - [Import and verify the database](Instructions.md#english--import-and-check)
 - [Complete SQL dump](SQL-Ficheiros/SQL-Ficheiro.sql) — original MySQL dump, with schema, example records, triggers and routines
 - [Portuguese project documentation](#documentação-original-em-português)
@@ -30,7 +30,7 @@ erDiagram
     Quartos ||--o{ ReservaNoites : allocates
 ```
 
-V2 adds an internal occupancy ledger, **ReservaNoites**. Its unique (room, night) key prevents overlapping writes, while **EstadoQuartoHoje** derives today’s displayed availability. See [V2 installation and semantics](HARDENED-V2.md) for the tested clean implementation.
+V2 adds an internal occupancy ledger, **ReservaNoites**. Its unique (room, night) key prevents overlapping writes, while **EstadoQuartoHoje** derives today’s displayed availability. See [V2 installation and semantics](HARDENED-V2.md) for the standalone implementation.
 
 ## Historical database model
 
@@ -54,7 +54,7 @@ The SQL dump defines foreign keys between `Reservas` and `Clientes`, `Quartos`, 
 - A fourth stored procedure uses a cursor to generate a room-reservation report.
 - Example queries cover availability, bookings within a date range, customers with multiple bookings and available services.
 
-The original coursework uses current room status to represent availability. V2 extends this to date-range booking integrity and concurrent reservations. The original example includes overlapping seed bookings; see [CI regression results](Instructions.md#reproduced-limitations-of-the-original-sql) for the comparison.
+The original coursework uses current room status to represent availability. V2 extends this to date-range booking integrity and concurrent reservations. The original example includes overlapping seed bookings; V2 enforces non-overlapping reservations.
 
 ## Documentação original em português
 
