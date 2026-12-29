@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/database-hero.svg" width="100%" alt="Hotel Management Database — MySQL relational modelling, separate hardened V2 schema and historical coursework; a reservation model connects customers, rooms, bookings and the night ledger.">
+  <img src="assets/database-hero.svg" width="100%" alt="Hotel Management Database - MySQL relational modelling, separate hardened V2 schema and historical coursework; a reservation model connects customers, rooms, bookings and the night ledger.">
 </p>
 
 # Hotel Management Database / Sistema de Gestão de Hotel
@@ -11,9 +11,9 @@ A **MySQL relational database project** demonstrating hotel operations: rooms, c
 **Two versions:** the [V2 schema](HARDENED-V2.md) builds on the original coursework with eight integrity and reporting improvements, including date-range and concurrent reservation handling. V2 installs alongside the original database as a separate lab.
 
 **Start here:**
-- [Hardened V2 — clean installation and business rules](HARDENED-V2.md)
+- [Hardened V2 - clean installation and business rules](HARDENED-V2.md)
 - [Import and verify the database](Instructions.md#english--import-and-check)
-- [Complete SQL dump](SQL-Ficheiros/SQL-Ficheiro.sql) — original MySQL dump, with schema, example records, triggers and routines
+- [Complete SQL dump](SQL-Ficheiros/SQL-Ficheiro.sql) - original MySQL dump, with schema, example records, triggers and routines
 - [Portuguese project documentation](#documentação-original-em-português)
 
 ## Hardened V2 relationship model

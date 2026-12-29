@@ -2,7 +2,7 @@
 
 > These instructions are for the unmodified historical database. For the separate hardened schema, see [Hotel Management V2](HARDENED-V2.md).
 
-## English — import and check
+## English · import and check
 
 ### Prerequisites and scope
 
@@ -97,7 +97,7 @@ Actual MySQL 8.4 regression testing confirmed the following existing behaviors. 
 
 Normal duplicate INSERT errors are MySQL 1644 (user-defined trigger/procedure signal); invalid foreign keys produce 1452, referenced DELETE produces 1451, and a NULL service name produces 1048. The regressions verify these expected errors. The eight limitation assertions are explicitly labelled as observations, not passing business requirements. A concurrent stress test and full scheduling/accounting policy validation remain out of scope.
 
-## Português — sequência original
+## Português · sequência original
 
 1. Consulte a [criação e configuração](Cria%C3%A7%C3%A3o%20e%20Configura%C3%A7%C3%A3o.md).
 2. Faça as [consultas](Consultas%20de%20SQL.md).

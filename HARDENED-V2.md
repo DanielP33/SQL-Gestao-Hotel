@@ -1,4 +1,4 @@
-# Hotel Management V2 — hardened educational schema
+# Hotel Management V2 · hardened educational schema
 
 The [original SQL dump](SQL-Ficheiros/SQL-Ficheiro.sql) remains the historical coursework. This independent version uses a **new database, HotelManagementV2**, and fixes the reproduced integrity weaknesses with database constraints, a transactional occupancy ledger and explicit semantics. It is not an in-place migration of historical records or a production-ready booking system.
 
