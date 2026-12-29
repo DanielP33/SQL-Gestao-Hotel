@@ -32,7 +32,7 @@ erDiagram
 
 V2 adds an internal occupancy ledger, **ReservaNoites**. Its unique (room, night) key prevents overlapping writes, while **EstadoQuartoHoje** derives today’s displayed availability. See [V2 installation and semantics](HARDENED-V2.md) for the standalone implementation.
 
-## Historical database model
+## Original database model
 
 ![Entity-relationship diagram for HotelManagement. Reservations reference customers, rooms and employees; service orders reference reservations, services and employees. Each table uses a primary ID and related records use foreign keys.](https://github.com/user-attachments/assets/18dbfb9b-77ac-4f42-ab0b-04a57d2bfa24)
 
@@ -47,7 +47,7 @@ V2 adds an internal occupancy ledger, **ReservaNoites**. Its unique (room, night
 
 The SQL dump defines foreign keys between `Reservas` and `Clientes`, `Quartos`, and `Funcionarios`; `PedidosServico` references `Reservas`, `Servicos`, and `Funcionarios`. These relationships allow related records to be queried using joins.
 
-## What the SQL demonstrates
+## SQL features
 
 - Four triggers demonstrate room-status changes, rejecting reservations for rooms not marked available, and duplicate room/service checks.
 - Stored procedures cover creating a reservation, updating customer details and calculating reservation totals over a selected period.
